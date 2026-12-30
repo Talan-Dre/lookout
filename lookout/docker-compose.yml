@@ -1,0 +1,30 @@
+# Lookout with its own Postgres. For local use: `docker compose up --build`, then open http://localhost:3000.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lookout
+      POSTGRES_PASSWORD: lookout # fine here because the database port is not published; change it for anything real
+      POSTGRES_DB: lookout
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lookout -d lookout"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://lookout:lookout@db:5432/lookout
+      # Plain HTTP on localhost, so the session cookie cannot be Secure. Remove this line behind HTTPS.
+      COOKIE_SECURE: "false"
+
+volumes:
+  pgdata:
